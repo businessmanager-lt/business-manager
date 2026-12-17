@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Business Manager · conferma</title>
+<style>
+  body{font-family:Poppins,Arial,sans-serif;background:#faf6f3;color:#2e2523;margin:0;padding:32px 20px}
+  main{max-width:560px;margin:0 auto;background:#fff;padding:28px;border:1px solid #eadfd9}
+  h1{font-family:Georgia,serif;font-weight:400;font-size:26px;margin:0 0 12px}
+  p{line-height:1.5}
+  textarea{width:100%;box-sizing:border-box;font:13px monospace;padding:10px;border:1px solid #d8c9c1}
+  button{margin-top:14px;font:600 15px Poppins,Arial,sans-serif;background:#853626;color:#fff;border:0;border-radius:24px;padding:12px 22px;min-height:44px;cursor:pointer}
+</style>
+</head>
+<body>
+<main id="m"><h1>Un attimo…</h1><p>Sto chiedendo il codice di conferma.</p></main>
+<script>
+/* Pagina di conferma dell'attivazione, fuori dai siti Google: con più account Google nel browser
+   le pagine di Google rispondono «Impossibile aprire il file», qui no. Chiede il gettone al server
+   delle licenze senza cookie e lo mostra da copiare. I dati arrivano dopo il # (non vanno a GitHub). */
+(function () {
+  var m = document.getElementById('m');
+  var q = {};
+  location.hash.replace(/^#/, '').split('&').forEach(function (x) {
+    var i = x.indexOf('='); if (i > 0) q[x.slice(0, i)] = decodeURIComponent(x.slice(i + 1));
+  });
+  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var male = function (t) {
+    m.innerHTML = '<h1>Non è andata</h1><p>' + esc(t) + '</p><p>Chiudi questa scheda e controlla il codice nel Business Manager.</p>';
+  };
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(q.u || '') || !q.codice || !q.s)
+    return male('Il link non è completo: torna nel Business Manager e premi di nuovo «Apri la pagina di conferma».');
+  var url = q.u + '?p=attiva&codice=' + encodeURIComponent(q.codice) + '&s=' + encodeURIComponent(q.s);
+  fetch(url, { credentials: 'omit' }).then(function (r) { return r.json(); }).then(function (r) {
+    if (!r || !r.ok) return male(r && r.errore || 'Il codice non è stato accettato.');
+    m.innerHTML = '<h1>Il tuo codice di conferma</h1>' +
+      '<p>Premi il bottone, chiudi questa scheda e incollalo nel Business Manager, nel riquadro «Incolla qui il codice di conferma».</p>' +
+      '<textarea id="g" readonly rows="6">' + esc(r.gettone) + '</textarea>' +
+      '<p><button id="b" type="button">Copia il codice di conferma</button></p>';
+    document.getElementById('b').onclick = function () {
+      var t = document.getElementById('g'), b = this, ok = false;
+      t.focus(); t.select();
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      var fatto = function () { b.textContent = 'Copiato ✓ ora chiudi questa scheda'; };
+      if (navigator.clipboard) navigator.clipboard.writeText(t.value).then(fatto, function () { if (ok) fatto(); else b.textContent = 'Seleziona il testo e copialo (Ctrl+C)'; });
+      else if (ok) fatto(); else b.textContent = 'Seleziona il testo e copialo (Ctrl+C)';
+    };
+  }, function () {
+    male('Non riesco a raggiungere il server delle licenze. Controlla la connessione; se usi un blocco pubblicità o un antivirus che blocca i siti, mettilo in pausa per un attimo e riprova.');
+  });
+})();
+</script>
+</body>
+</html>
